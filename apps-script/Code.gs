@@ -2,6 +2,7 @@
 // Every action: (1) gateway signature verified, (2) identity from gateway only, (3) account active,
 // (4) payload validated, (5) data scoped to ctx.userId. Unknown actions are rejected.
 const SA = ['super_admin', 'support_admin'], CE = ['content_editor', 'super_admin'], SU = ['super_admin'];
+<<<<<<< HEAD
 // fn(ctx, payload). identity:false = no account needed. admin:true = exempt from maintenance mode. roles = allowed admin roles.
 const ACTIONS = {
   'health.check':            { identity: false, fn: function () { return { status: 'ok' }; } },
@@ -11,6 +12,19 @@ const ACTIONS = {
   'user.deleteAccount':      { fn: userDeleteAccount_ },
   'consents.list':           { fn: consentsList_ },
   'consents.record':         { fn: consentsRecord_ },
+=======
+// fn(ctx, payload). identity:false = no account needed. admin:true = exempt from maintenance mode and consent. roles = allowed admin roles.
+// noConsent:true = usable before the user has accepted the current policy (sign-in, consent, export, deletion). Everything else needs valid consent.
+const ACTIONS = {
+  'health.check':            { identity: false, fn: function () { return { status: 'ok' }; } },
+  'user.me':                 { noConsent: true, fn: userMe_ },
+  'user.updateProfile':      { fn: userUpdateProfile_ },
+  'user.exportData':         { noConsent: true, fn: userExportData_ },
+  'user.deleteAccount':      { noConsent: true, fn: userDeleteAccount_ },
+  'consents.list':           { noConsent: true, fn: consentsList_ },
+  'consents.record':         { noConsent: true, fn: consentsRecord_ },
+  'consents.withdraw':       { noConsent: true, fn: consentsWithdraw_ },
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
   'cycles.list':             { fn: cyclesList_ },
   'cycles.create':           { fn: cyclesCreate_ },
   'cycles.update':           { fn: cyclesUpdate_ },
@@ -39,6 +53,10 @@ function json_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)
 function doGet() { return json_({ ok: true }); } // no version/config disclosure
 
 function doPost(e) {
+<<<<<<< HEAD
+=======
+  resetRuntime_();
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
   const requestId = Utilities.getUuid();
   try {
     const raw = e && e.postData && e.postData.contents;
@@ -54,6 +72,10 @@ function doPost(e) {
       const tz = user.timezone || CONFIG.DEFAULT_TZ;
       ctx = { requestId: requestId, userId: user.userId, user: user, tz: tz, today: todayIn_(tz) };
       if (!def.admin && getSetting_('maintenanceMode', 'false') === 'true') throw new ApiError('MAINTENANCE', 'The service is under maintenance');
+<<<<<<< HEAD
+=======
+      if (!def.admin && !def.noConsent && !consentStatus_(user).consentOk) throw new ApiError('CONSENT_REQUIRED', 'Consent is required');
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
       if (def.roles) requireRole_(ctx, def.roles); // role comes from the AdminRoles sheet, never from the request
     }
     return json_({ ok: true, data: def.fn(ctx, env.payload === undefined ? {} : env.payload), requestId: requestId });

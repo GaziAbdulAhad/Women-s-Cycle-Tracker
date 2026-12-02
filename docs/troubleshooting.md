@@ -16,3 +16,12 @@
 | Reminder e-mails not arriving | Trigger not installed, mail quota, user channel set to in-app, spam folder; triggers can be delayed |
 | Sessions end unexpectedly | 2-hour session lifetime; tab closed (sessionStorage); KV revocation lag up to ~1 minute |
 | Works on one site (GitHub Pages) but not another (Netlify) | `ALLOWED_ORIGIN` lists only one origin. Use a comma-separated list, add every origin to Google Cloud Authorized JavaScript origins, and re-run `npx wrangler deploy` |
+<<<<<<< HEAD
+=======
+| Login page was open during a Worker deploy, now login fails | Its one-time nonce was issued by the old Worker version; refresh the page |
+| 429 RATE_LIMITED too early | The `RL_*` limits in `wrangler.toml` are per key and per Cloudflare location; raise `limit` and redeploy |
+| New logins fail but signed-in users still work | Free KV write budget (1,000/day) used up; see `docs/quotas-and-limits.md` |
+| Everyone is sent to the consent page after an update | Expected once: `POLICY_VERSION` changed or the new consent columns were added, so every user must consent again |
+| Consent page shows an error after signing in | Apps Script not redeployed with the new `ConsentService.gs`/`Config.gs`, or `initializeDatabase()` not re-run; check Apps Script *Executions* |
+| Under-18 user cannot continue | Intended with `MINORS_POLICY: 'block'`; they can still export or delete their data on the consent page |\n
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)

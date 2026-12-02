@@ -1,8 +1,12 @@
 // cycle-engine.js — pure, deterministic, UTC-safe. All outputs are ESTIMATES.
 // Dates are "YYYY-MM-DD" strings; internally UTC midnight timestamps (no DST/timezone drift).
 
+<<<<<<< HEAD
 export const LIMITS = { minCycle: 15, maxCycle: 90, maxPeriodDays: 14, minLuteal: 8, maxLuteal: 18, defaultLuteal: 14, longPeriodDays: 7 };
 export const AGE_BANDS = ["", "u18", "18_25", "26_41", "42_45", "46_plus"];
+=======
+export const LIMITS = { minCycle: 15, maxCycle: 90, maxPeriodDays: 14, irregularRange: 7 };
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 const DAY = 86400000;
 
 export function parseDate(s) {
@@ -55,6 +59,7 @@ export function cycleStats(starts, recent = 6) {
   return { count: l.length, average: Math.round(l.reduce((a, b) => a + b, 0) / l.length), min, max, variability: max - min };
 }
 
+<<<<<<< HEAD
 export function validateLuteal(l) {
   if (!Number.isInteger(l) || l < LIMITS.minLuteal || l > LIMITS.maxLuteal) throw new Error("INVALID_LUTEAL_LENGTH");
   return l;
@@ -86,6 +91,13 @@ export function predict(lastStart, cycleLength, lutealLength = LIMITS.defaultLut
 export function uncertaintyMargin(stats, source) {
   if (source === "history" && stats && stats.variability !== null && stats.variability !== undefined) return Math.min(7, Math.max(3, Math.ceil(stats.variability / 2)));
   return source === "setting" || source === "one_cycle" ? 4 : 5;
+=======
+export function predict(lastStart, cycleLength, lutealLength = 14) {
+  validateCycleLength(cycleLength);
+  const nextPeriod = addDays(lastStart, cycleLength);
+  const ovulation = addDays(nextPeriod, -lutealLength);
+  return { nextPeriod, ovulation, fertileStart: addDays(ovulation, -5), fertileEnd: addDays(ovulation, 1), isEstimate: true };
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 }
 
 export function phaseFor(day, p, today, periodDays) {
@@ -98,6 +110,7 @@ export function phaseFor(day, p, today, periodDays) {
 }
 
 // Main entry point. starts = actual period start dates. Returns null if no history.
+<<<<<<< HEAD
 // Cycle length priority: 2+ measured gaps (average) > the user's own typical length (setting) > one measured gap > 28.
 export function analyze(starts, { today, defaultLength = null, periodDays = 5, lutealLength = LIMITS.defaultLuteal, ageBand = "" } = {}) {
   if (!today) throw new Error("TODAY_REQUIRED");
@@ -122,4 +135,39 @@ export function analyze(starts, { today, defaultLength = null, periodDays = 5, l
     ranges: { nextPeriod: r(prediction.nextPeriod), ovulation: r(prediction.ovulation), fertile: { from: addDays(prediction.fertileStart, -margin), to: addDays(prediction.fertileEnd, margin) } },
     phase: phaseFor(cycleDay, prediction, today, periodDays),
   };
+=======
+export function analyze(starts, { today, defaultLength = null, periodDays = 5, lutealLength = 14 } = {}) {
+  if (!today) throw new Error("TODAY_REQUIRED");
+  const sorted = validateStarts(starts, today);
+  if (!sorted.length) return null;
+  const lastStart = sorted[sorted.length - 1];
+  const stats = cycleStats(sorted);
+
+  let cycleLength = 28, source = "default";
+
+  if (stats.count >= 2) {
+    cycleLength = stats.average;
+    source = "history";
+  } else if (defaultLength && Number.isInteger(defaultLength) && defaultLength >= LIMITS.minCycle && defaultLength <= LIMITS.maxCycle) {
+    cycleLength = defaultLength;
+    source = "setting";
+  } else if (stats.count === 1) {
+    cycleLength = cycleLengths(sorted)[cycleLengths(sorted).length - 1];
+    source = "one_cycle";
+  } else if (defaultLength && Number.isInteger(defaultLength)) {
+    // defaultLength is provided but outside limits
+    cycleLength = defaultLength;
+    source = "setting";
+  }
+
+  validateCycleLength(cycleLength);
+  const prediction = predict(lastStart, cycleLength, lutealLength);
+  const warnings = [];
+  if (source === "default" || source === "one_cycle") warnings.push("INSUFFICIENT_DATA");
+  if (stats.variability !== null && stats.variability > LIMITS.irregularRange) warnings.push("IRREGULAR_CYCLES");
+  const daysLate = daysBetween(prediction.nextPeriod, today);
+  if (daysLate > 7) warnings.push("PERIOD_LATE");
+  const cycleDay = daysBetween(lastStart, today) + 1;
+  return { lastStart, cycleLength, source, stats, prediction, warnings, cycleDay, phase: phaseFor(cycleDay, prediction, today, periodDays) };
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 }

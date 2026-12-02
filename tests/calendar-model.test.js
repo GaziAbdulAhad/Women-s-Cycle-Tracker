@@ -1,12 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+<<<<<<< HEAD
 import { buildModel, dayInfo, avgPeriodDays, modelOptions } from "../js/calendar-model.js";
+=======
+import { buildModel, dayInfo, avgPeriodDays } from "../js/calendar-model.js";
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 
 const c = (s, e = "") => ({ actualStartDate: s, actualEndDate: e });
 test("no cycles -> no analysis", () => assert.equal(buildModel([], "2026-10-27").analysis, null));
 test("actual vs predicted are separate", () => {
   const m = buildModel([c("2026-10-01", "2026-10-05")], "2026-10-10");
+<<<<<<< HEAD
   assert.deepEqual(dayInfo("2026-10-03", m), { actual: true, predictedPeriod: false, fertile: false, ovulation: false, possible: false });
+=======
+  assert.deepEqual(dayInfo("2026-10-03", m), { actual: true, predictedPeriod: false, fertile: false, ovulation: false });
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
   assert.equal(dayInfo("2026-10-29", m).predictedPeriod, true);
   assert.equal(dayInfo("2026-10-15", m).ovulation, true);
   assert.equal(dayInfo("2026-10-12", m).fertile, true);
@@ -30,6 +38,7 @@ test("inconsistent data is reported, not thrown", () => {
   const m = buildModel([c("2026-12-01")], "2026-10-27");
   assert.equal(m.analysis, null); assert.equal(m.error, "FUTURE_DATE");
 });
+<<<<<<< HEAD
 
 test("possible (wider) fertile range is shown but never over core days; ovulation day not duplicated", () => {
   const m = buildModel([c("2026-10-01", "2026-10-05")], "2026-10-10"); // default: margin 5, fertile 10-10..10-15
@@ -53,3 +62,5 @@ test("inconsistent personal settings are reported, not thrown", () => {
   const m = buildModel([c("2026-10-01")], "2026-10-05", { defaultLength: 20, lutealLength: 16 });
   assert.equal(m.analysis, null); assert.equal(m.error, "INCONSISTENT_LENGTHS");
 });
+=======
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)

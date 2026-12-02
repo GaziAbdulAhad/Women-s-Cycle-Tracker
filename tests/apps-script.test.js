@@ -13,6 +13,10 @@ const SECRET = "test-secret-" + "x".repeat(40);
 const props = { GATEWAY_SECRET: SECRET, SPREADSHEET_ID: "mock" };
 const cache = new Map();
 const mail = [];
+<<<<<<< HEAD
+=======
+const stat = { propReads: 0, openById: 0 };
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 const sheets = {};
 
 function mkSheet(h) {
@@ -38,12 +42,20 @@ const ctx = vm.createContext({
       return f === "yyyy" ? s.slice(0, 4) : s;
     },
   },
+<<<<<<< HEAD
   PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || null }) },
+=======
+  PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => { stat.propReads++; return props[k] || null; } }) },
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
   CacheService: { getScriptCache: () => ({ get: (k) => cache.get(k) || null, put: (k, v) => cache.set(k, v), remove: (k) => cache.delete(k) }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
   ContentService: { MimeType: { JSON: "json" }, createTextOutput: (s) => ({ s, setMimeType() { return this; } }) },
   MailApp: { getRemainingDailyQuota: () => 100, sendEmail: (to, subject, body) => mail.push({ to, subject, body }) },
+<<<<<<< HEAD
   SpreadsheetApp: { openById: () => ({ getSheetByName: (n) => sheets[n] }) },
+=======
+  SpreadsheetApp: { openById: () => { stat.openById++; return { getSheetByName: (n) => sheets[n] }; } },
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 });
 const files = ["Config", "SecurityService", "ValidationService", "DatabaseService", "AuditService", "AuthService", "CycleService", "JournalService", "ConsentService", "ReminderService", "AccountService", "AdminService", "Code"];
 vm.runInContext(files.map((f) => fs.readFileSync(path.join(dir, f + ".gs"), "utf8")).join("\n"), ctx);
@@ -60,8 +72,22 @@ function raw(envObj, secret = SECRET) {
   return { envelope, sig: crypto.createHmac("sha256", secret).update(envelope).digest("hex") };
 }
 const send = (body) => JSON.parse(doPost({ postData: { contents: JSON.stringify(body) } }).s);
+<<<<<<< HEAD
 function call(identity, action, payload = {}) {
   return send(raw({ v: 1, ts: Math.floor(Date.now() / 1000), nonce: nonce(), action, identity, payload }));
+=======
+const rawCall = (identity, action, payload = {}) => send(raw({ v: 1, ts: Math.floor(Date.now() / 1000), nonce: nonce(), action, identity, payload }));
+// Data actions now need valid consent. `call` records an adult consent for a user the first time it is needed; use `rawCall` to test without it.
+const POLICY = vm.runInContext("CONFIG.POLICY_VERSION", ctx), REQUIRED = JSON.parse(JSON.stringify(vm.runInContext("CONFIG.REQUIRED_CONSENTS", ctx)));
+const ADULT = (over = {}) => ({ policyVersion: POLICY, consentTypes: [...REQUIRED], ageDeclaration: "adult", ...over });
+const consented = new Set();
+const NO_CONSENT = new Set(["user.me", "consents.list", "consents.record", "consents.withdraw", "user.exportData", "user.deleteAccount", "health.check"]);
+function call(identity, action, payload = {}) {
+  if (identity && !consented.has(identity.sub) && !NO_CONSENT.has(action) && !action.startsWith("admin.")) { const r = rawCall(identity, "consents.record", ADULT()); assert.ok(r.ok, "auto-consent failed: " + JSON.stringify(r)); consented.add(identity.sub); }
+  const out = rawCall(identity, action, payload);
+  if (action === "user.deleteAccount" && out.ok) consented.delete(identity.sub);
+  return out;
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 }
 const code = (r) => r.error && r.error.code;
 
@@ -162,6 +188,7 @@ const runFn = (n) => vm.runInContext(n, ctx);
 [D, E, F, G, H].forEach((u) => call(u, "user.me"));
 grant(F, "super_admin"); grant(G, "support_admin"); grant(H, "content_editor");
 
+<<<<<<< HEAD
 test("consents: record, list, idempotent, validated", () => {
   const v = { policyVersion: "2026-10-draft", consentTypes: ["privacy_policy", "terms", "medical_disclaimer"] };
   assert.equal(call(D, "consents.record", v).data.items.length, 3);
@@ -169,6 +196,8 @@ test("consents: record, list, idempotent, validated", () => {
   assert.equal(call(E, "consents.list").data.items.length, 0);
   for (const p of [{ policyVersion: "x y", consentTypes: ["terms"] }, { policyVersion: "1", consentTypes: [] }, { policyVersion: "1", consentTypes: ["ads"] }]) assert.equal(code(call(D, "consents.record", p)), "VALIDATION_ERROR");
 });
+=======
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 test("reminders: defaults, update, validation, isolation", () => {
   assert.equal(call(D, "reminders.list").data.items.length, 2);
   assert.equal(call(D, "reminders.list").data.items[0].enabled, false);
@@ -292,3 +321,117 @@ test("profile settings are private to the user and included in the export", () =
   const ex = call(P1, "user.exportData").data.profile; assert.deepEqual([ex.cycleLengthDefault, ex.lutealLength, ex.ageBand], [30, 13, "42_45"]);
   assert.ok(!JSON.stringify(call(F, "admin.listUsers", { limit: 100 }).data).includes("42_45")); // admin lists show no health-related profile data
 });
+<<<<<<< HEAD
+=======
+
+// ================= Step 2: Apps Script quota hygiene =================
+test("quota hygiene: once the cache is warm a request costs 1 property read and 1 spreadsheet open", () => {
+  call(A, "cycles.list"); // warm the cross-execution cache
+  for (const [action, payload] of [["cycles.list", {}], ["dailyLogs.list", {}], ["reminders.list", {}], ["cycles.create", { actualStartDate: day(-400) }], ["user.updateProfile", { language: "bn" }]]) {
+    stat.propReads = 0; stat.openById = 0;
+    const r = call(A, action, payload); assert.ok(r.ok || r.error, action);
+    assert.equal(stat.propReads, 1, action + ": property reads"); // GATEWAY_SECRET only
+    assert.equal(stat.openById, 1, action + ": SpreadsheetApp.openById calls");
+  }
+});
+test("spreadsheet id is cached across executions; GATEWAY_SECRET is not (rotation works at once)", () => {
+  assert.equal(cache.get("cfg:ssid"), "mock");
+  const old = props.GATEWAY_SECRET, rotated = "rotated-secret-" + "r".repeat(40);
+  props.GATEWAY_SECRET = rotated;
+  try {
+    assert.equal(code(send(raw({ v: 1, ts: Math.floor(Date.now() / 1000), nonce: nonce(), action: "health.check" }, SECRET))), "UNAUTHENTICATED");
+    assert.equal(send(raw({ v: 1, ts: Math.floor(Date.now() / 1000), nonce: nonce(), action: "health.check" }, rotated)).ok, true);
+  } finally { props.GATEWAY_SECRET = old; }
+});
+
+// ================= Step 3: age declaration, explicit consent, guardian, withdrawal =================
+const [X, Y, M] = [11, 12, 13].map(mk);
+const setPolicy = (k, v) => vm.runInContext("CONFIG." + k + " = " + JSON.stringify(v), ctx);
+const usersRow = (u) => sheets.Users.rows.find((r) => r[0] === u.sub);
+const col = (name) => HEADERS.Users.indexOf(name);
+const consentRows = (u) => sheets.Consents.rows.filter((r, i) => i > 0 && r[1] === u.sub);
+[X, Y, M].forEach((u) => rawCall(u, "user.me"));
+
+test("enforcement: without consent data actions are refused; sign-in, consent, export and deletion still work", () => {
+  assert.equal(rawCall(X, "user.me").data.consent.consentOk, false);
+  for (const a of ["cycles.list", "dailyLogs.list", "reminders.list", "content.list", "user.updateProfile"]) assert.equal(code(rawCall(X, a, {})), "CONSENT_REQUIRED", a);
+  assert.equal(rawCall(X, "consents.list").ok, true); assert.equal(rawCall(X, "user.exportData").ok, true);
+  assert.equal(rawCall(X, "consents.list").data.required.policyVersion, POLICY);
+  assert.equal(rawCall(F, "admin.getSummary").ok, true); // admin actions never touch health data and are not blocked by consent
+});
+test("legacy users (new columns blank) must consent before using the app", () => {
+  rawCall(Y, "consents.record", ADULT()); assert.equal(rawCall(Y, "cycles.list").ok, true);
+  usersRow(Y)[col("consentVersion")] = ""; usersRow(Y)[col("ageDeclaration")] = "";
+  assert.equal(code(rawCall(Y, "cycles.list")), "CONSENT_REQUIRED");
+  rawCall(Y, "consents.record", ADULT()); assert.equal(rawCall(Y, "cycles.list").ok, true);
+});
+test("adult consent: evidence rows, idempotent, status, audit without details", () => {
+  const r = rawCall(X, "consents.record", ADULT());
+  assert.equal(r.ok, true); assert.equal(r.data.status.consentOk, true); assert.equal(r.data.status.ageDeclaration, "adult");
+  assert.equal(consentRows(X).length, 4); assert.deepEqual(consentRows(X).map((x) => x[2]).sort(), [...REQUIRED].sort());
+  rawCall(X, "consents.record", ADULT()); assert.equal(consentRows(X).length, 4);
+  assert.equal(rawCall(X, "cycles.list").ok, true);
+  const audit = call(F, "admin.getAuditLogs", { limit: 100 }).data.items;
+  assert.ok(audit.some((a) => a.action === "consent.record" && a.actorUserId === X.sub)); assert.ok(!JSON.stringify(audit).includes("ageDeclaration"));
+});
+test("consent validation: version, required types, age declaration, under-18 under the default 'block' policy", () => {
+  const bad = (over) => code(rawCall(M, "consents.record", ADULT(over)));
+  assert.equal(bad({ policyVersion: "1999-old" }), "VALIDATION_ERROR");
+  assert.equal(bad({ consentTypes: REQUIRED.slice(0, 3) }), "VALIDATION_ERROR");                       // health consent missing
+  assert.equal(bad({ consentTypes: [...REQUIRED, "ads"] }), "VALIDATION_ERROR");
+  assert.equal(bad({ consentTypes: REQUIRED.filter((t) => t !== "health_data_processing") }), "VALIDATION_ERROR");
+  assert.equal(bad({ ageDeclaration: "teen" }), "VALIDATION_ERROR"); assert.equal(bad({ ageDeclaration: undefined }), "VALIDATION_ERROR");
+  assert.equal(bad({ guardian: { name: "x" } }), "VALIDATION_ERROR");                                 // adults must not send guardian data
+  assert.equal(bad({ ageDeclaration: "minor", guardianConsent: true, guardian: { name: "Rahela", relationship: "mother" } }), "VALIDATION_ERROR"); // block policy
+  assert.equal(code(rawCall(M, "cycles.list")), "CONSENT_REQUIRED"); assert.equal(consentRows(M).length, 0);
+});
+test("guardian policy (only when the owner enables it): needs guardian name, relation and explicit ticks; status follows policy", () => {
+  setPolicy("MINORS_POLICY", "guardian_consent");
+  try {
+    const minor = (over = {}) => ADULT({ ageDeclaration: "minor", guardianConsent: true, guardian: { name: "Rahela Begum", relationship: "mother" }, ...over });
+    const bad = (over) => code(rawCall(M, "consents.record", minor(over)));
+    assert.equal(bad({ guardian: undefined }), "VALIDATION_ERROR"); assert.equal(bad({ guardianConsent: false }), "VALIDATION_ERROR");
+    assert.equal(bad({ guardian: { name: "R", relationship: "mother" } }), "VALIDATION_ERROR"); assert.equal(bad({ guardian: { name: "Rahela", relationship: "neighbour" } }), "VALIDATION_ERROR");
+    assert.equal(bad({ guardian: { name: "x".repeat(101), relationship: "mother" } }), "VALIDATION_ERROR");
+    const ok = rawCall(M, "consents.record", minor()); assert.equal(ok.ok, true); assert.equal(ok.data.status.consentOk, true);
+    assert.equal(usersRow(M)[col("ageBand")], "u18"); assert.equal(usersRow(M)[col("guardianConsent")], "yes");
+    assert.ok(consentRows(M).some((r) => r[2] === "guardian_consent" && JSON.parse(r[6]).name === "Rahela Begum"));
+    assert.ok(!JSON.stringify(call(F, "admin.getAuditLogs", { limit: 100 }).data).includes("Rahela"));      // no guardian name in the audit log
+    assert.equal(code(rawCall(M, "user.updateProfile", { ageBand: "26_41" })), "VALIDATION_ERROR"); assert.equal(rawCall(M, "cycles.list").ok, true);
+    assert.equal(rawCall(X, "user.updateProfile", { ageBand: "u18" }).error.code, "VALIDATION_ERROR"); // adult cannot pick the under-18 band
+    const ex = rawCall(M, "user.exportData").data.consents; assert.ok(ex.some((c) => c.consentType === "guardian_consent" && c.details.name === "Rahela Begum"));
+    setPolicy("MINORS_POLICY", "block"); // owner switches the policy off again: the minor is locked but can still export / delete
+    assert.equal(code(rawCall(M, "cycles.list")), "CONSENT_REQUIRED"); assert.equal(rawCall(M, "user.me").data.consent.minorBlocked, true);
+    assert.equal(rawCall(M, "user.exportData").ok, true);
+  } finally { setPolicy("MINORS_POLICY", "block"); }
+});
+test("withdrawal: needs confirmation, locks data actions, marks evidence, export still works, re-consent restores", () => {
+  assert.equal(code(rawCall(X, "consents.withdraw", {})), "VALIDATION_ERROR"); assert.equal(rawCall(X, "cycles.list").ok, true);
+  const w = rawCall(X, "consents.withdraw", { confirm: "WITHDRAW" }); assert.equal(w.ok, true); assert.equal(w.data.status.consentOk, false);
+  assert.ok(consentRows(X).every((r) => r[5]));                                                  // every row has withdrawnAt
+  assert.equal(code(rawCall(X, "cycles.list")), "CONSENT_REQUIRED"); assert.equal(rawCall(X, "user.exportData").ok, true);
+  rawCall(X, "consents.record", ADULT()); assert.equal(rawCall(X, "cycles.list").ok, true); assert.ok(consentRows(X).length >= 8);
+  assert.ok(call(F, "admin.getAuditLogs", { limit: 100 }).data.items.some((a) => a.action === "consent.withdraw"));
+});
+test("changing the policy version forces everybody to consent again; the server is the single source of the version", () => {
+  rawCall(Y, "consents.record", ADULT()); assert.equal(rawCall(Y, "cycles.list").ok, true);
+  setPolicy("POLICY_VERSION", "2099-test");
+  try {
+    assert.equal(code(rawCall(Y, "cycles.list")), "CONSENT_REQUIRED"); assert.equal(rawCall(Y, "consents.list").data.required.policyVersion, "2099-test");
+    assert.equal(code(rawCall(Y, "consents.record", ADULT())), "VALIDATION_ERROR");                  // stale version from an old page
+    assert.equal(rawCall(Y, "consents.record", ADULT({ policyVersion: "2099-test" })).ok, true); assert.equal(rawCall(Y, "cycles.list").ok, true);
+  } finally { setPolicy("POLICY_VERSION", POLICY); }
+  assert.equal(code(rawCall(Y, "cycles.list")), "CONSENT_REQUIRED"); rawCall(Y, "consents.record", ADULT()); assert.equal(rawCall(Y, "cycles.list").ok, true);
+});
+test("deleting the account removes consent evidence too", () => {
+  rawCall(Y, "consents.record", ADULT()); assert.ok(consentRows(Y).length > 0);
+  assert.equal(rawCall(Y, "user.deleteAccount", { confirm: "DELETE" }).ok, true); assert.equal(consentRows(Y).length, 0);
+});
+test("audit-log retention: rows older than AUDIT_RETENTION_DAYS are purged, recent ones stay", () => {
+  const days = vm.runInContext("CONFIG.AUDIT_RETENTION_DAYS", ctx), iso = (d) => new Date(Date.now() - d * 864e5).toISOString();
+  const before = sheets.AuditLogs.rows.length;
+  sheets.AuditLogs.rows.push(["old1", "100000000000000001", "user.delete", "", iso(days + 5), "ok"], ["old2", "100000000000000001", "user.export", "", iso(days + 400), "ok"], ["new1", "100000000000000001", "user.export", "", iso(days - 5), "ok"]);
+  const out = JSON.parse(JSON.stringify(vm.runInContext("purgeOldAuditLogs", ctx)()));
+  assert.equal(out.purged, 2); assert.equal(sheets.AuditLogs.rows.length, before + 1); assert.ok(sheets.AuditLogs.rows.some((r) => r[0] === "new1")); assert.ok(!sheets.AuditLogs.rows.some((r) => r[0] === "old1"));
+});
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)

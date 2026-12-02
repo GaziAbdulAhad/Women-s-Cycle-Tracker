@@ -3,8 +3,16 @@
 // user input as a formula. Reads are scoped by userId, so ownership is enforced by construction.
 // Limit: each read scans one sheet (fine for thousands of rows; plan a real DB beyond ~50k rows).
 function sheet_(name) {
+<<<<<<< HEAD
   const s = SpreadsheetApp.openById(getProp_('SPREADSHEET_ID')).getSheetByName(name);
   if (!s) throw new ApiError('SERVER_MISCONFIGURED', 'Server is not configured');
+=======
+  if (RT_.sheets[name]) return RT_.sheets[name];
+  RT_.ss = RT_.ss || SpreadsheetApp.openById(getSpreadsheetId_());
+  const s = RT_.ss.getSheetByName(name);
+  if (!s) throw new ApiError('SERVER_MISCONFIGURED', 'Server is not configured');
+  RT_.sheets[name] = s;
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
   return s;
 }
 function toObj_(headers, row) {

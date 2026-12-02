@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import { requireAuth } from "../auth.js";
+=======
+import { requireAuth, saveSession } from "../auth.js";
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 import { initShell } from "../shell.js";
 import { h, $, mount, fmtDate, say } from "../dom.js";
 import { api, logout } from "../api.js";
@@ -19,6 +23,18 @@ async function main() {
       h("p", { class: "mute" }, "আপনার সব তথ্য JSON ফাইলে ডাউনলোড করতে পারেন। ফাইলে আপনার ব্যক্তিগত স্বাস্থ্যতথ্য থাকবে, তাই নিরাপদ জায়গায় রাখুন।"),
       h("button", { class: "btn alt", type: "button", onclick: async (ev) => { ev.target.disabled = true; try { const d = await api("user.exportData"); download("cycle-my-data.json", JSON.stringify(d, null, 2), "application/json"); say(msg, "ডাউনলোড শুরু হয়েছে।"); } catch (e) { say(msg, e.message, "err"); } ev.target.disabled = false; } }, "আমার সব তথ্য ডাউনলোড"),
       h("div", { role: "status", id: "amsg", "aria-live": "polite" })),
+<<<<<<< HEAD
+=======
+    h("div", { class: "card" }, h("h2", {}, "সম্মতি ও বয়সের ঘোষণা"),
+      h("p", {}, "বয়সের ঘোষণা: " + (u.ageDeclaration === "minor" ? "১৮ বছরের কম (অভিভাবকের সম্মতিসহ)" : "১৮ বছর বা তার বেশি")),
+      h("p", { class: "mute" }, "সম্মতির সংস্করণ: " + ((u.consent && u.consent.consentVersion) || "—")),
+      h("p", {}, "সম্মতি প্রত্যাহার করলে অ্যাপ ব্যবহার বন্ধ হয়ে যায়, কিন্তু আপনার সংরক্ষিত তথ্য আপনি মুছে ফেলা পর্যন্ত থাকে। ডাউনলোড ও মুছে ফেলা তখনও করা যায়। আবার সম্মতি দিলে অ্যাপ চালু হয়।"),
+      h("button", { class: "btn danger", type: "button", id: "withdraw", onclick: async (ev) => {
+        if (!confirm("সম্মতি প্রত্যাহার করলে অ্যাপ ব্যবহার বন্ধ হবে। চালিয়ে যাবেন?")) return;
+        ev.target.disabled = true;
+        try { await api("consents.withdraw", { confirm: "WITHDRAW" }); saveSession({ ...s, consentOk: false }); location.replace("consent.html"); } catch (e) { say(msg, e.message, "err"); ev.target.disabled = false; }
+      } }, "সম্মতি প্রত্যাহার করুন")),
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
     h("div", { class: "card" }, h("h2", {}, "অ্যাকাউন্ট মুছে ফেলুন"),
       h("p", {}, "এতে আপনার অ্যাকাউন্ট, সব মাসিক, জার্নাল, রিমাইন্ডার ও সম্মতির রেকর্ড স্থায়ীভাবে মুছে যাবে। এটি ফেরানো যাবে না। আগে তথ্য ডাউনলোড করে রাখুন।"),
       h("label", { for: "confirmDel" }, "নিশ্চিত করতে DELETE লিখুন"), h("input", { id: "confirmDel", type: "text", autocomplete: "off" }),

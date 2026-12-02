@@ -15,12 +15,21 @@ const skip = !JSDOM && "jsdom not installed";
 const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const user = { userId: "1", displayName: "রিনা", email: "r@example.com", timezone: "Asia/Dhaka", language: "bn", createdAt: "2026-01-01T00:00:00Z", photoURL: "" };
 let db, uid, runN = 0, calls;
+<<<<<<< HEAD
 const reset = () => { db = { cycles: [], logs: [], consents: [], role: null, articles: [], deleted: false, maint: false, rem: { period_upcoming: { enabled: false, daysBefore: 2, channel: "in_app" }, daily_log: { enabled: false, daysBefore: 0, channel: "in_app" } } }; uid = 0; calls = []; };
+=======
+const reset = () => { db = { cycles: [], logs: [], consents: [], consentOk: false, decl: "", minorsPolicy: "block", recorded: null, withdrawn: false, forceConsent: false, role: null, articles: [], deleted: false, maint: false, rem: { period_upcoming: { enabled: false, daysBefore: 2, channel: "in_app" }, daily_log: { enabled: false, daysBefore: 0, channel: "in_app" } } }; uid = 0; calls = []; };
+const fail = (code, message, status = 400) => Object.assign(new Error(message), { apiFail: [code, message, status] });
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 function handle(a, p) {
   const page = (arr) => { const l = p.limit ?? 50, o = p.offset ?? 0; return { items: arr.slice(o, o + l), total: arr.length, nextOffset: o + l < arr.length ? o + l : null }; };
   const byId = (arr, k) => arr.find((x) => x[k] === p[k]);
   switch (a) {
+<<<<<<< HEAD
     case "cycles.list": return page([...db.cycles].sort((x, y) => (x.actualStartDate < y.actualStartDate ? 1 : -1)));
+=======
+    case "cycles.list": if (db.forceConsent) throw fail("CONSENT_REQUIRED", "Consent is required", 403); return page([...db.cycles].sort((x, y) => (x.actualStartDate < y.actualStartDate ? 1 : -1)));
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
     case "cycles.create": { const c = { cycleId: "c" + ++uid, actualStartDate: p.actualStartDate, actualEndDate: p.actualEndDate || "", notes: p.notes || "" }; db.cycles.push(c); return c; }
     case "cycles.update": return Object.assign(byId(db.cycles, "cycleId"), { actualStartDate: p.actualStartDate, actualEndDate: p.actualEndDate || "", notes: p.notes || "" });
     case "cycles.delete": db.cycles = db.cycles.filter((c) => c.cycleId !== p.cycleId); return { deleted: true };
@@ -31,8 +40,16 @@ function handle(a, p) {
     case "user.updateProfile": return { ...user, ...p };
     case "reminders.list": return { items: Object.entries(db.rem).map(([type, r]) => ({ type, ...r })) };
     case "reminders.update": db.rem[p.type] = { enabled: p.enabled, daysBefore: p.daysBefore, channel: p.channel }; return { items: [] };
+<<<<<<< HEAD
     case "consents.list": return { items: db.consents };
     case "consents.record": p.consentTypes.forEach((t) => db.consents.push({ consentType: t, policyVersion: p.policyVersion, acceptedAt: "", withdrawnAt: "" })); return { items: db.consents };
+=======
+    case "consents.list": return { items: db.consents, required: { policyVersion: "v-test", requiredTypes: ["privacy_policy", "terms", "medical_disclaimer", "health_data_processing"], minorsPolicy: db.minorsPolicy, guardianRelations: ["mother", "father", "legal_guardian", "other"] },
+      status: { consentOk: db.consentOk, ageDeclaration: db.decl, minorBlocked: false, consentVersion: db.consentOk ? "v-test" : "", policyVersion: "v-test" } };
+    case "consents.record": if (p.ageDeclaration === "minor" && db.minorsPolicy === "block") throw fail("VALIDATION_ERROR", "Under-18 accounts are not allowed"); db.recorded = p; db.consentOk = true; db.decl = p.ageDeclaration; return handle("consents.list", {});
+    case "consents.withdraw": db.withdrawn = true; db.consentOk = false; return handle("consents.list", {});
+    case "user.me": return { ...user, consent: { consentOk: db.consentOk, ageDeclaration: db.decl, minorBlocked: false, consentVersion: db.consentOk ? "v-test" : "", policyVersion: "v-test" } };
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
     case "content.list": return { items: db.articles.filter((a) => a.status === "published") };
     case "user.exportData": return { exportedAt: "x", profile: user, cycles: db.cycles, dailyLogs: db.logs, reminders: [], consents: [] };
     case "user.deleteAccount": db.deleted = true; return { deleted: true };
@@ -51,7 +68,11 @@ function handle(a, p) {
 }
 globalThis.fetch = async (url, init) => {
   const u = String(url); const path = u.replace(/^https:\/\/YOUR-WORKER\.YOUR-SUBDOMAIN\.workers\.dev/, "");
+<<<<<<< HEAD
   if (path === "/api") { assert.equal(init.headers.Authorization, "Bearer TOKEN"); const b = JSON.parse(init.body); calls.push(b.action); return new Response(JSON.stringify({ ok: true, data: handle(b.action, b.payload) })); }
+=======
+  if (path === "/api") { assert.equal(init.headers.Authorization, "Bearer TOKEN"); const b = JSON.parse(init.body); calls.push(b.action); try { return new Response(JSON.stringify({ ok: true, data: handle(b.action, b.payload) })); } catch (e) { if (e.apiFail) return new Response(JSON.stringify({ ok: false, error: { code: e.apiFail[0], message: e.apiFail[1] } }), { status: e.apiFail[2] }); throw e; } }
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
   if (path === "/auth/nonce") return new Response(JSON.stringify({ ok: true, data: { nonce: "n".repeat(32) } }));
   throw new Error("unexpected fetch " + u);
 };
@@ -62,7 +83,12 @@ async function open(file, query = "", { session = true, consent = true } = {}) {
   Object.assign(globalThis, { window: dom.window, document: dom.window.document, sessionStorage: dom.window.sessionStorage, confirm: () => true,
     location: { pathname: "/" + file, search: query, replace: (u) => replaced.push(u) } });
   if (session) dom.window.sessionStorage.setItem("wht.session", JSON.stringify({ token: "TOKEN", expiresAt: Math.floor(Date.now() / 1000) + 3600, user, consentOk: consent }));
+<<<<<<< HEAD
   const base = { register: "login" }[file.split("/").pop().replace(".html", "")] || file.split("/").pop().replace(".html", "");
+=======
+  const nm = file.split("/").pop().replace(".html", ""), PUB = ["index", "features", "health-education", "privacy", "terms", "disclaimer"];
+  const base = PUB.includes(nm) && !file.startsWith("admin/") ? "public" : ({ register: "login" }[nm] || nm);
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
   const mod = await import((file.startsWith("admin/") ? "../js/admin/" : "../js/pages/") + base + ".js?run=" + ++runN);
   await mod.ready;
   return { document: dom.window.document, window: dom.window, replaced };
@@ -137,6 +163,7 @@ test("login redirect target is allow-listed", { skip }, async () => {
 // ---------------- Phase 5 pages ----------------
 test("consent gate: signed in without accepted policy is sent to the consent page", { skip }, async () => {
   reset(); const r = await open("dashboard.html", "", { consent: false });
+<<<<<<< HEAD
   assert.match(r.replaced[0], /^register\.html\?next=dashboard\.html/); assert.equal(calls.length, 0);
 });
 test("register page in consent-only mode records all three consents, then continues", { skip }, async () => {
@@ -146,6 +173,9 @@ test("register page in consent-only mode records all three consents, then contin
   d.querySelector("#agree").checked = true; d.querySelector("#consentBtn").click(); await tick(); await tick();
   assert.deepEqual(db.consents.map((c) => c.consentType).sort(), ["medical_disclaimer", "privacy_policy", "terms"]);
   assert.equal(JSON.parse(r.window.sessionStorage.getItem("wht.session")).consentOk, true); assert.equal(r.replaced.at(-1), "calendar.html");
+=======
+  assert.match(r.replaced[0], /^consent\.html\?next=dashboard\.html/); assert.equal(calls.length, 0);
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 });
 test("reminders: save preferences; dashboard shows in-app banner only for in-app channel", { skip }, async () => {
   reset(); let r = await open("reminders.html"), d = r.document;
@@ -230,3 +260,75 @@ test("server English validation messages are shown in Bengali", { skip }, async 
   const r = await open("period-entry.html"), d = r.document; d.querySelector("#start").value = day(-2); await submit(d, r.window, "#pform"); globalThis.fetch = orig;
   assert.ok(!/future/.test(d.body.textContent)); assert.match(text(d, "#msg"), /ভবিষ্যতের/);
 });
+<<<<<<< HEAD
+=======
+
+// ---------------- Step 3: age declaration, separate consent, withdrawal ----------------
+const sessionOf = (r) => JSON.parse(r.window.sessionStorage.getItem("wht.session"));
+const pick = (r, id) => { const e = r.document.querySelector(id); e.checked = true; e.dispatchEvent(new r.window.Event("change", { bubbles: true })); };
+test("consent page: needs a session; users who already consented go straight on", { skip }, async () => {
+  reset(); let r = await open("consent.html", "", { session: false }); assert.equal(r.replaced[0], "login.html");
+  reset(); db.consentOk = true; r = await open("consent.html", "?next=calendar.html", { consent: false });
+  assert.equal(r.replaced.at(-1), "calendar.html"); assert.equal(sessionOf(r).consentOk, true);
+});
+test("consent page: age declaration + the terms box + a SEPARATE health box are all required; all required types are sent", { skip }, async () => {
+  reset(); const r = await open("consent.html", "?next=journal.html", { consent: false }), d = r.document, go = async () => { d.querySelector("#submit").click(); await tick(); };
+  await go(); assert.match(text(d, "#cmsg"), /বয়সের ঘোষণা/); assert.equal(db.recorded, null);
+  pick(r, "#age-adult"); await go(); assert.match(text(d, "#cmsg"), /শর্তাবলি/); assert.equal(db.recorded, null);
+  d.querySelector("#c-terms").checked = true; await go(); assert.match(text(d, "#cmsg"), /স্বাস্থ্যতথ্য/); assert.equal(db.recorded, null); // terms alone do NOT cover health data
+  d.querySelector("#c-health").checked = true; await go(); await tick();
+  assert.equal(db.recorded.ageDeclaration, "adult"); assert.equal(db.recorded.policyVersion, "v-test"); assert.deepEqual(db.recorded.consentTypes, ["privacy_policy", "terms", "medical_disclaimer", "health_data_processing"]);
+  assert.equal(db.recorded.guardian, undefined); assert.equal(sessionOf(r).consentOk, true); assert.equal(r.replaced.at(-1), "journal.html");
+  assert.equal(d.querySelector("#c-terms").checked && d.querySelector("#c-health").checked, true);
+});
+test("consent page: both boxes start unticked (no pre-ticked consent)", { skip }, async () => {
+  reset(); const d = (await open("consent.html", "", { consent: false })).document;
+  assert.equal(d.querySelector("#c-terms").checked, false); assert.equal(d.querySelector("#c-health").checked, false); assert.equal(d.querySelector("input[name=age]:checked"), null);
+});
+test("consent page: under-18 is blocked by the default policy (no guardian form, no way to submit)", { skip }, async () => {
+  reset(); const r = await open("consent.html", "", { consent: false }), d = r.document;
+  pick(r, "#age-minor");
+  assert.equal(d.querySelector("#blocked").hidden, false); assert.equal(d.querySelector("#guardian").hidden, true); assert.equal(d.querySelector("#submit").disabled, true);
+  d.querySelector("#submit").click(); await tick(); assert.equal(db.recorded, null);
+});
+test("consent page: when the server allows minors, guardian name, relation and the guardian box are required and sent", { skip }, async () => {
+  reset(); db.minorsPolicy = "guardian_consent"; const r = await open("consent.html", "", { consent: false }), d = r.document, go = async () => { d.querySelector("#submit").click(); await tick(); await tick(); };
+  pick(r, "#age-minor"); assert.equal(d.querySelector("#guardian").hidden, false); assert.equal(d.querySelector("#blocked").hidden, true);
+  d.querySelector("#c-terms").checked = true; d.querySelector("#c-health").checked = true;
+  await go(); assert.match(text(d, "#cmsg"), /অভিভাবকের নাম/); d.querySelector("#g-name").value = "Rahela Begum";
+  await go(); assert.match(text(d, "#cmsg"), /সম্পর্ক/); d.querySelector("#g-rel").value = "mother";
+  await go(); assert.match(text(d, "#cmsg"), /ঘোষণার বাক্স/); assert.equal(db.recorded, null); d.querySelector("#g-ok").checked = true;
+  await go(); assert.equal(db.recorded.ageDeclaration, "minor"); assert.equal(db.recorded.guardianConsent, true); assert.deepEqual(db.recorded.guardian, { name: "Rahela Begum", relationship: "mother" });
+  assert.equal(sessionOf(r).consentOk, true);
+});
+test("consent page: without consent the user can still export, sign out and delete everything", { skip }, async () => {
+  reset(); globalThis.URL.createObjectURL = () => "blob:test"; globalThis.URL.revokeObjectURL = () => {};
+  const r = await open("consent.html", "", { consent: false }), d = r.document;
+  d.querySelector("#export").click(); await tick(); assert.ok(calls.includes("user.exportData"));
+  d.querySelector("#delete").click(); await tick(); assert.equal(db.deleted, false); assert.match(text(d, "#cmsg"), /DELETE/);
+  d.querySelector("#del-confirm").value = "DELETE"; d.querySelector("#delete").click(); await tick(); await tick(); await tick();
+  assert.equal(db.deleted, true); assert.equal(r.window.sessionStorage.getItem("wht.session"), null); assert.equal(r.replaced.at(-1), "index.html");
+});
+test("account page: withdrawing consent locks the app and sends the user to the consent page", { skip }, async () => {
+  reset(); db.consentOk = true; const r = await open("account.html"); assert.match(r.document.body.textContent, /সম্মতি ও বয়সের ঘোষণা/);
+  r.document.querySelector("#withdraw").click(); await tick(); await tick();
+  assert.equal(db.withdrawn, true); assert.equal(sessionOf(r).consentOk, false); assert.equal(r.replaced.at(-1), "consent.html");
+});
+test("when the server says CONSENT_REQUIRED (e.g. the policy changed) the page follows it", { skip }, async () => {
+  reset(); db.forceConsent = true; const r = await open("dashboard.html");
+  assert.equal(sessionOf(r).consentOk, false); assert.ok(r.replaced.some((x) => /^consent\.html\?next=dashboard\.html/.test(x)));
+});
+test("login page: a signed-in user without consent is sent to the consent page, one with consent goes on", { skip }, async () => {
+  reset(); let r = await open("login.html", "?next=calendar.html", { consent: false }); assert.deepEqual(r.replaced, ["consent.html?next=calendar.html"]);
+  reset(); r = await open("login.html", "?next=calendar.html"); assert.deepEqual(r.replaced, ["calendar.html"]);
+});
+test("privacy page: the contact placeholder warns until CONTACT_EMAIL is set; no pre-login consent boxes on register", { skip }, async () => {
+  reset(); let r = await open("privacy.html", "", { session: false }); assert.match(r.document.body.textContent, /যোগাযোগের ঠিকানা এখনো দেওয়া হয়নি/);
+  r = await open("register.html", "", { session: false }); assert.equal(r.document.querySelector("#agree"), null); assert.match(r.document.body.textContent, /বয়সের ঘোষণা/);
+});
+test("settings: the under-18 age band is only offered to under-18 users", { skip }, async () => {
+  reset(); user.ageDeclaration = "adult"; let r = await open("settings.html");
+  assert.ok(![...r.document.querySelectorAll("#age option")].some((o) => o.value === "u18"));
+  user.ageDeclaration = "minor"; r = await open("settings.html"); assert.ok([...r.document.querySelectorAll("#age option")].some((o) => o.value === "u18")); delete user.ageDeclaration;
+});
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)

@@ -11,7 +11,11 @@ label{display:block;font-weight:500;margin:14px 0 6px}
 input,select,textarea{font:inherit;color:inherit;width:100%;min-height:48px;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);transition:border-color .15s,box-shadow .15s}
 textarea{min-height:90px}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+<<<<<<< HEAD
 input[type=checkbox]{width:20px;height:20px;min-height:0;vertical-align:-4px;accent-color:var(--accent)}
+=======
+input[type=checkbox],input[type=radio]{width:20px;height:20px;min-height:0;vertical-align:-4px;accent-color:var(--accent)}
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 .notice{border-radius:14px;padding:12px 16px;margin:12px 0;background:var(--warn);color:var(--warn-ink);border-left:5px solid var(--ov)}
 .notice.err{background:var(--err);color:var(--err-ink);border-left-color:var(--per)}.notice.ok{background:var(--ok);color:var(--ok-ink);border-left-color:var(--fer)}
 .notice a{color:inherit;font-weight:700}
@@ -87,3 +91,16 @@ body.auth .brand{font-size:1.7rem}
 .auth-links{margin:18px 0 0;color:var(--mute)}
 .auth-points{list-style:none;margin:26px 0 0;padding:18px 4px 0;border-top:1px solid var(--line);text-align:left;color:var(--mute);font-size:.94rem}
 .auth-points li{margin:6px 0}.auth-points li::before{content:"✓";color:var(--fer);font-weight:700;margin-right:10px}
+<<<<<<< HEAD
+=======
+
+/* consent page */
+.auth-panel.wide{max-width:660px;text-align:left}
+.auth-panel.wide .auth-sub{text-align:left}
+.fs{border:1.5px solid var(--line);border-radius:20px;padding:14px 18px;margin:0 0 14px;background:var(--card);min-width:0}
+.fs legend{font-weight:700;padding:0 8px}
+.opt{display:flex;gap:12px;align-items:flex-start;font-weight:400;margin:8px 0;cursor:pointer}
+.opt input{margin-top:6px;flex:none}
+.consent-more{margin-top:24px;border-top:1px solid var(--line);padding-top:14px}
+.consent-more summary{cursor:pointer;color:var(--mute)}
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)

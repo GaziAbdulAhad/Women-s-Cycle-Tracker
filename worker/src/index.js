@@ -7,13 +7,21 @@ import { hmacHex, randomToken } from "./crypto.js";
 const MAX_BODY = 16000;
 // Defense in depth: the Worker only forwards actions it knows. Keep in sync with apps-script/Code.gs.
 const ALLOWED_ACTIONS = new Set([
+<<<<<<< HEAD
   "user.me", "user.updateProfile", "user.exportData", "user.deleteAccount", "consents.list", "consents.record",
+=======
+  "user.me", "user.updateProfile", "user.exportData", "user.deleteAccount", "consents.list", "consents.record", "consents.withdraw",
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
   "cycles.list", "cycles.create", "cycles.update", "cycles.delete", "dailyLogs.list", "dailyLogs.create", "dailyLogs.update", "dailyLogs.delete",
   "reminders.list", "reminders.update", "content.list",
   // Admin actions are forwarded too, but Apps Script decides by the AdminRoles sheet (the Worker knows no roles).
   "admin.whoami", "admin.getSummary", "admin.listUsers", "admin.updateUserStatus", "admin.getAuditLogs", "admin.getSettings", "admin.updateSettings",
   "admin.listArticles", "admin.saveArticle", "admin.deleteArticle"]);
+<<<<<<< HEAD
 const STATUS = { VALIDATION_ERROR: 400, BAD_REQUEST: 400, NOT_FOUND: 404, CONFLICT: 409, ACCOUNT_DISABLED: 403, FORBIDDEN: 403, MAINTENANCE: 503 };
+=======
+const STATUS = { VALIDATION_ERROR: 400, BAD_REQUEST: 400, NOT_FOUND: 404, CONFLICT: 409, ACCOUNT_DISABLED: 403, FORBIDDEN: 403, MAINTENANCE: 503, CONSENT_REQUIRED: 403 };
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 
 class HttpError extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code; } }
 

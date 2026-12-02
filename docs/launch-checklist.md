@@ -19,3 +19,14 @@ Do not call the system production-ready until every box is ticked **and** the ma
 - [ ] Backup + restore rehearsed. Test accounts and test data removed.
 - [ ] Tested on Chrome, Firefox, Safari, Android and iOS, including sign-in, export, deletion, print.
 - [ ] Keyboard and screen-reader pass on calendar, journal and forms.
+<<<<<<< HEAD
+=======
+
+## Consent, age and privacy law (Step 3: see `legal-decisions.md`)
+- [ ] `CONTACT_EMAIL` set in `js/policy.js`.
+- [ ] `MINORS_POLICY` decided with a lawyer; privacy and terms text matches it.
+- [ ] Withdrawal behaviour (freeze vs delete), retention periods and Sheet version-history handling decided and written down.
+- [ ] `installMaintenanceTrigger()` run (audit-log purge); `initializeDatabase()` re-run so the new Users/Consents columns have headers.
+- [ ] Breach-response plan written (who is told, by when, how).
+- [ ] New consent flow tested on the deployed site with a fresh Google account (no pre-ticked boxes, health consent separate, under-18 refused, withdrawal works).
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)

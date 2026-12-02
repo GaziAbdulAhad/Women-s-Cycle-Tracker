@@ -26,6 +26,18 @@ const RULES = [
   [/^Invalid ageBand$/, () => "বয়সের পরিসর ঠিক নয়।"],
   [/^Confirmation required$/, () => "নিশ্চিত করা দরকার।"],
   [/^(limit|offset) must be/, () => "অনুরোধ ঠিক নয়।"],
+<<<<<<< HEAD
+=======
+  [/^Policy version is out of date$/, () => "নীতির সংস্করণ বদলেছে। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।"],
+  [/^All required consents are needed$/, () => "সব প্রয়োজনীয় সম্মতি দিতে হবে।"],
+  [/^Invalid ageDeclaration$/, () => "বয়সের ঘোষণা বেছে নিন।"],
+  [/^Under-18 accounts are not allowed$/, () => "এই সেবা এখন শুধু ১৮ বছর বা তার বেশি বয়সীদের জন্য।"],
+  [/^Guardian consent is required$/, () => "অভিভাবকের সম্মতির বাক্সে টিক দিন।"],
+  [/^Guardian name is required$/, () => "অভিভাবকের নাম (অন্তত ২ অক্ষর) দিন।"],
+  [/^Invalid guardian relationship$/, () => "অভিভাবকের সম্পর্ক বেছে নিন।"],
+  [/^Guardian details are only for under-18 accounts$/, () => "অভিভাবকের তথ্য শুধু ১৮ বছরের কম বয়সীদের জন্য।"],
+  [/^Age band does not match your age declaration$/, () => "এই বয়সের পরিসর আপনার বয়সের ঘোষণার সঙ্গে মেলে না।"],
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
   [/^(Invalid data|Invalid type|Invalid channel|enabled must be|maintenanceMode must be|daysBefore must be|Invalid policyVersion|Invalid consentTypes|Invalid userId|Invalid status)/, () => "দেওয়া তথ্য ঠিক নয়।"],
   [/is invalid$/, () => "দেওয়া তথ্য ঠিক নয়।"],
   [/^title and body are required$/, () => "শিরোনাম ও লেখা দুটিই দিন।"],

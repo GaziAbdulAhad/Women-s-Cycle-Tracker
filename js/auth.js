@@ -20,11 +20,19 @@ const inAdmin = () => location.pathname.includes("/admin/");
 const up = () => (inAdmin() ? "../" : "");
 const pagePath = () => (inAdmin() ? "admin/" : "") + currentPage();
 export const goLogin = () => location.replace(up() + "login.html?next=" + encodeURIComponent(pagePath()));
+<<<<<<< HEAD
+=======
+export const goConsent = () => location.replace(up() + "consent.html?next=" + encodeURIComponent(pagePath()));
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 // UI guard only. Real authorization is enforced by the Worker and Apps Script.
 // consentOk is set by the sign-in flow after the server confirms the current policy version was accepted.
 export function requireAuth() {
   const s = getSession();
   if (!s) { goLogin(); return null; }
+<<<<<<< HEAD
   if (!s.consentOk) { location.replace(up() + "register.html?next=" + encodeURIComponent(pagePath())); return null; }
+=======
+  if (!s.consentOk) { goConsent(); return null; }
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
   return s;
 }

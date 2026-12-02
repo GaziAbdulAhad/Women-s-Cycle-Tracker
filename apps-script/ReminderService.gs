@@ -24,6 +24,7 @@ function remindersUpdate_(ctx, p) {
 }
 
 function addDaysIso_(iso, n) { return new Date(parseIsoDate_(iso, 'date') + n * 86400000).toISOString().slice(0, 10); }
+<<<<<<< HEAD
 // Same rule as the browser engine: average of the last (up to 6) valid gaps if >= 2, otherwise 28 days.
 function nextPeriodFor_(starts) {
   if (!starts.length) return null;
@@ -31,11 +32,34 @@ function nextPeriodFor_(starts) {
   for (var i = 1; i < s.length; i++) { const g = daysBetween_(s[i - 1], s[i]); if (g >= 15 && g <= 90) gaps.push(g); }
   const r = gaps.slice(-6), L = r.length >= 2 ? Math.round(r.reduce(function (a, b) { return a + b; }, 0) / r.length) : 28;
   return addDaysIso_(s[s.length - 1], L);
+=======
+// MUST stay identical to analyze() in js/cycle-engine.js; tests/parity.test.js runs both on shared vectors.
+// Priority: 2+ measured gaps (average of the last 6) > the user's own typical length > one measured gap > 28.
+// Gaps outside 15-90 days are ignored (missed logging).
+function cycleLengthFor_(starts, userDefault) {
+  const s = starts.slice().sort(), gaps = [];
+  for (var i = 1; i < s.length; i++) { const g = daysBetween_(s[i - 1], s[i]); if (g >= 15 && g <= 90) gaps.push(g); }
+  const r = gaps.slice(-6);
+  if (r.length >= 2) return { length: Math.round(r.reduce(function (a, b) { return a + b; }, 0) / r.length), source: 'history' };
+  const d = Number(userDefault);
+  if (userDefault !== '' && userDefault !== null && userDefault !== undefined && isFinite(d) && d >= 15 && d <= 90) return { length: d, source: 'setting' };
+  if (r.length === 1) return { length: r[0], source: 'one_cycle' };
+  return { length: 28, source: 'default' };
+}
+function nextPeriodFor_(starts, userDefault) {
+  if (!starts.length) return null;
+  const s = starts.slice().sort();
+  return addDaysIso_(s[s.length - 1], cycleLengthFor_(starts, userDefault).length);
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 }
 
 // Run by a daily time-driven trigger (see installReminderTrigger in Setup.gs). Gmail/MailApp quotas apply;
 // triggers are best-effort (Google may delay or skip them), so e-mail reminders are a convenience, not a guarantee.
 function sendReminderEmails() {
+<<<<<<< HEAD
+=======
+  resetRuntime_();
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
   const appUrl = PropertiesService.getScriptProperties().getProperty('APP_URL') || '';
   const users = {};
   readAll_('Users').forEach(function (x) { if (x.rec.status === 'active') users[x.rec.userId] = x.rec; });
@@ -51,7 +75,11 @@ function sendReminderEmails() {
       if (MailApp.getRemainingDailyQuota() < 1) return;
       const u = users[uid], today = todayIn_(u.timezone || CONFIG.DEFAULT_TZ); var due = false;
       byUser[uid].forEach(function (r) {
+<<<<<<< HEAD
         if (r.type === 'period_upcoming') { const n = nextPeriodFor_(starts[uid] || []); if (n && daysBetween_(today, n) === Number(r.daysBefore)) due = true; }
+=======
+        if (r.type === 'period_upcoming') { const n = nextPeriodFor_(starts[uid] || [], u.cycleLengthDefault); if (n && daysBetween_(today, n) === Number(r.daysBefore)) due = true; }
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
         else if (r.type === 'daily_log' && !(logged[uid] || {})[today]) due = true;
       });
       if (!due) return;

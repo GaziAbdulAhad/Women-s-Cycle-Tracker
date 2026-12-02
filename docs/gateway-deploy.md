@@ -24,3 +24,36 @@ Needs: a Cloudflare account (the Workers/KV free tiers have limits that change �
 - The Worker only forwards allow-listed actions; identity always comes from the verified session.
 - Google signing keys are fetched from Google's JWKS endpoint (not `tokeninfo`) and cached.
 - Tests: `npm test` runs Worker + real Apps Script code against mocks and a locally generated RSA key. Real-Google, real-Sheets and cross-origin browser tests are still required on the deployed system.
+<<<<<<< HEAD
+=======
+
+## Rate limiting (Step 2)
+Worker এখন Cloudflare-এর **Workers Rate Limiting binding** ব্যবহার করে (প্রতি key ও প্রতি Cloudflare অঞ্চলে গণনা, সব isolate মিলিয়ে)। এটি ঢিলেঢালা ফিল্টার, কড়া বৈশ্বিক সীমা নয়। binding না থাকলে বা ব্যর্থ হলে আগের মতো ইন-মেমরি গণনা চলে। `wrangler.toml`-এর শেষে এই তিনটি ব্লক যোগ করে `npx wrangler deploy` চালান (Wrangler ৪.৩৬ বা তার বেশি লাগে):
+
+```toml
+[[ratelimits]]
+name = "RL_NONCE"
+namespace_id = "1001"
+  [ratelimits.simple]
+  limit = 20
+  period = 60
+
+[[ratelimits]]
+name = "RL_LOGIN"
+namespace_id = "1002"
+  [ratelimits.simple]
+  limit = 5
+  period = 60
+
+[[ratelimits]]
+name = "RL_API"
+namespace_id = "1003"
+  [ratelimits.simple]
+  limit = 120
+  period = 60
+```
+ডিপ্লয়ে ত্রুটি এলে ব্লকগুলো মুছে আবার ডিপ্লয় করুন, Worker আগের মতো চলবে। আমি আগে Cloudflare WAF-এর rate limiting নিয়মের কথা বলেছিলাম, কিন্তু WAF নিয়ম সাধারণত আপনার নিজের ডোমেইনের (zone) জন্য, `workers.dev`-এর জন্য নয় (এটা আমি অফিসিয়াল ডকে এখানে যাচাই করিনি), তাই এই binding-ই এখনকার পথ।
+
+## Nonce (Step 2)
+লগইনের nonce এখন স্বাক্ষর-করা (stateless): nonce নেওয়া KV-তে কিছু লেখে না। একবার-ব্যবহারের নিশ্চয়তা আসে একটি ছোট KV চিহ্ন থেকে, যা শুধু Google টোকেন যাচাই হওয়ার পরে লেখা হয়। ডিপ্লয়ের মুহূর্তে যাদের লগইন পেজ খোলা ছিল তাদের পুরোনো nonce অচল হবে, পেজ রিফ্রেশ করলেই চলবে।
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)

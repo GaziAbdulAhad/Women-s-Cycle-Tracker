@@ -7,6 +7,10 @@ function initializeDatabase() {
   const id = props.getProperty('SPREADSHEET_ID');
   if (id) ss = SpreadsheetApp.openById(id);
   else { ss = SpreadsheetApp.create('WomenHealthTracker-DB'); props.setProperty('SPREADSHEET_ID', ss.getId()); }
+<<<<<<< HEAD
+=======
+  CacheService.getScriptCache().remove('cfg:ssid'); // the cached id (if any) may be stale
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
   Object.keys(CONFIG.HEADERS).forEach(function (name) {
     const h = CONFIG.HEADERS[name];
     const sh = ss.getSheetByName(name) || ss.insertSheet(name);
@@ -25,3 +29,12 @@ function installReminderTrigger() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'sendReminderEmails') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('sendReminderEmails').timeBased().everyDays(1).atHour(8).create();
 }
+<<<<<<< HEAD
+=======
+
+// OPTIONAL but recommended: run once. Deletes audit-log rows older than CONFIG.AUDIT_RETENTION_DAYS every day (~03:00).
+function installMaintenanceTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'purgeOldAuditLogs') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('purgeOldAuditLogs').timeBased().everyDays(1).atHour(3).create();
+}
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)

@@ -47,7 +47,18 @@ const j = async (r) => r.json();
 const nonce = async () => (await j(await req("/auth/nonce", { method: "GET" }))).data.nonce;
 let uid = 200000;
 const claimsFor = async (sub, over = {}) => ({ iss: "https://accounts.google.com", aud: CLIENT_ID, sub, email: sub + "@example.com", email_verified: true, name: "U" + sub, iat: now(), exp: now() + 3600, nonce: await nonce(), ...over });
+<<<<<<< HEAD
 async function login(sub = String(++uid), over = {}, jwtOpts) { const r = await req("/auth/login", { body: { credential: await jwt(await claimsFor(sub, over), jwtOpts) } }); return { r, body: await j(r), sub }; }
+=======
+const POLICY = gas.run("CONFIG.POLICY_VERSION"), REQUIRED = JSON.parse(JSON.stringify(gas.run("CONFIG.REQUIRED_CONSENTS")));
+const ADULT = (over = {}) => ({ policyVersion: POLICY, consentTypes: [...REQUIRED], ageDeclaration: "adult", ...over });
+// Data actions need consent, so `login` records an adult consent by default; pass consent=false to test the locked state.
+async function login(sub = String(++uid), over = {}, jwtOpts, consent = true) {
+  const r = await req("/auth/login", { body: { credential: await jwt(await claimsFor(sub, over), jwtOpts) } }); const body = await j(r);
+  if (consent && r.status === 200) { const c = await api(body.data.session, "consents.record", ADULT()); if (c.status !== 200) throw new Error("auto-consent failed " + JSON.stringify(c.body)); }
+  return { r, body, sub };
+}
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 const api = async (token, action, payload) => { const r = await req("/api", { token, body: { action, payload } }); return { status: r.status, body: await j(r) }; };
 const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 
@@ -201,12 +212,32 @@ test("export then delete account: data gone and session revoked", async () => {
   assert.equal(gas.sheets.Cycles.rows.filter((r) => r[1] === U.sub).length, 0);
   assert.equal(gas.sheets.Users.rows.filter((r) => r[0] === U.sub).length, 0);
 });
+<<<<<<< HEAD
 test("consents and reminders through the gateway", async () => {
   const t = (await login()).body.data.session;
   assert.equal((await api(t, "consents.list", {})).body.data.items.length, 0);
   assert.equal((await api(t, "consents.record", { policyVersion: "v1", consentTypes: ["privacy_policy", "terms"] })).body.data.items.length, 2);
   assert.equal((await api(t, "reminders.update", { type: "daily_log", enabled: true, daysBefore: 0, channel: "in_app" })).status, 200);
   assert.equal((await api(t, "reminders.list", {})).body.data.items.find((x) => x.type === "daily_log").enabled, true);
+=======
+test("consent through the gateway: locked until consent; sign-in, consent, export and deletion stay available; withdrawal locks again", async () => {
+  const { r, body } = await login(String(++uid), {}, undefined, false); assert.equal(r.status, 200);
+  assert.equal(body.data.user.consent.consentOk, false); const t = body.data.session;
+  const locked = await api(t, "cycles.list", {}); assert.equal(locked.status, 403); assert.equal(locked.body.error.code, "CONSENT_REQUIRED");
+  const info = await api(t, "consents.list", {}); assert.equal(info.status, 200); assert.equal(info.body.data.required.policyVersion, POLICY); assert.equal(info.body.data.status.consentOk, false);
+  assert.equal((await api(t, "consents.record", ADULT({ consentTypes: REQUIRED.slice(0, 3) }))).status, 400);
+  const ok = await api(t, "consents.record", ADULT()); assert.equal(ok.status, 200); assert.equal(ok.body.data.status.consentOk, true);
+  assert.equal((await api(t, "user.me", {})).body.data.consent.consentOk, true); assert.equal((await api(t, "cycles.list", {})).status, 200);
+  assert.equal((await api(t, "reminders.update", { type: "daily_log", enabled: true, daysBefore: 0, channel: "in_app" })).status, 200);
+  assert.equal((await api(t, "consents.withdraw", { confirm: "WITHDRAW" })).status, 200);
+  assert.equal((await api(t, "cycles.list", {})).body.error.code, "CONSENT_REQUIRED"); assert.equal((await api(t, "user.exportData", {})).status, 200);
+  assert.equal((await api(t, "user.deleteAccount", { confirm: "DELETE" })).status, 200); assert.equal((await api(t, "cycles.list", {})).status, 401);
+});
+test("under-18 sign-up is refused by default and stays locked", async () => {
+  const t = (await login(String(++uid), {}, undefined, false)).body.data.session;
+  const r = await api(t, "consents.record", ADULT({ ageDeclaration: "minor", guardianConsent: true, guardian: { name: "Rahela Begum", relationship: "mother" } }));
+  assert.equal(r.status, 400); assert.equal((await api(t, "cycles.list", {})).body.error.code, "CONSENT_REQUIRED");
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 });
 test("a 6000-character Bengali article fits through the size limits", async () => {
   const ed = await login(); grantRole(ed.sub, "content_editor");
@@ -227,3 +258,59 @@ test("ALLOWED_ORIGIN accepts a comma-separated list; matching stays exact", asyn
     env.ALLOWED_ORIGIN = " , "; assert.equal((await req("/auth/nonce", { method: "GET" })).status, 500);
   } finally { env.ALLOWED_ORIGIN = saved; }
 });
+<<<<<<< HEAD
+=======
+
+// ================= Step 2: stateless nonce + rate-limit binding =================
+const countPuts = () => { let n = 0; const orig = env.SESSIONS.put; env.SESSIONS.put = async (...a) => { n++; return orig(...a); }; return { get n() { return n; }, stop() { env.SESSIONS.put = orig; } }; };
+const craftNonce = (expSec, secret = SECRET) => { // test-side replica of the Worker's nonce format (proves the format is what we document)
+  const r = crypto.randomBytes(16).toString("base64url"), e = expSec.toString(16).padStart(8, "0");
+  return r + e + crypto.createHmac("sha256", secret).update("nonce1|" + r + e).digest("hex").slice(0, 32);
+};
+const loginWithNonce = async (n) => (await login(String(++uid), { nonce: n })).r.status;
+
+test("issuing nonces costs ZERO KV writes (bots cannot burn the free write budget)", async () => {
+  const c = countPuts();
+  try { const seen = new Set(); for (let i = 0; i < 40; i++) { const r = await req("/auth/nonce", { method: "GET" }); assert.equal(r.status, 200); const n = (await j(r)).data.nonce; assert.match(n, /^[A-Za-z0-9_-]{62}$/); seen.add(n); } assert.equal(seen.size, 40); assert.equal(c.n, 0); }
+  finally { c.stop(); }
+});
+test("a successful login writes exactly 2 KV entries; failed, forged and replayed logins write none", async () => {
+  const c = countPuts();
+  try {
+    const ok = await login(); assert.equal(ok.r.status, 200); assert.equal(c.n, 2); // nonce-used marker + session
+    c.stop(); const c2 = countPuts();
+    try {
+      assert.equal((await login(String(++uid), { aud: "other" })).r.status, 401);
+      assert.equal((await login(String(++uid), { iss: "https://evil.example" })).r.status, 401);
+      const tok = await jwt(await claimsFor("500001")); assert.equal((await req("/auth/login", { body: { credential: tok } })).status, 200); assert.equal(c2.n, 2);
+      assert.equal((await req("/auth/login", { body: { credential: tok } })).status, 401); assert.equal(c2.n, 2); // replay: read only
+    } finally { c2.stop(); }
+  } finally { c.stop(); }
+});
+test("forged, altered, expired, far-future and wrongly-signed nonces are rejected; a correctly built one works", async () => {
+  const now0 = Math.floor(Date.now() / 1000), good = (await j(await req("/auth/nonce", { method: "GET" }))).data.nonce;
+  const forged = good.slice(0, 30) + "0".repeat(32), altered = good.slice(0, 22) + (parseInt(good.slice(22, 30), 16) + 600).toString(16).padStart(8, "0") + good.slice(30);
+  for (const [name, n] of Object.entries({ forged, altered, expired: craftNonce(now0 - 5), farFuture: craftNonce(now0 + 5000), otherSecret: craftNonce(now0 + 100, "not-the-secret"), tooShort: good.slice(0, 40), empty: "" })) assert.equal(await loginWithNonce(n), 401, name);
+  assert.equal(await loginWithNonce(craftNonce(now0 + 120)), 200);
+});
+test("rate-limit binding takes precedence over the local counter and its keys are IP / session based", async () => {
+  const keys = [];
+  env.RL_LOGIN = { limit: async ({ key }) => { keys.push(key); return { success: true }; } };
+  try { for (let i = 0; i < 14; i++) assert.equal((await req("/auth/login", { ip: "198.51.100.7", body: { credential: "x" } })).status, 401); // local limit is 10: never reached
+    assert.ok(keys.every((k) => k === "login:198.51.100.7")); }
+  finally { delete env.RL_LOGIN; }
+});
+test("rate-limit binding that says no returns 429 (nonce, login, api); a failing binding falls back to the local counter", async () => {
+  const t = (await login()).body.data.session, sub = JSON.parse([...kv.values()].filter((v) => v.startsWith("{")).pop()).sub, seen = {};
+  const deny = (name) => ({ limit: async ({ key }) => { seen[name] = key; return { success: false }; } });
+  env.RL_NONCE = deny("n"); env.RL_LOGIN = deny("l"); env.RL_API = deny("a");
+  try {
+    assert.equal((await req("/auth/nonce", { method: "GET" })).status, 429);
+    assert.equal((await req("/auth/login", { body: { credential: "x" } })).status, 429);
+    const r = await api(t, "cycles.list", {}); assert.equal(r.status, 429); assert.equal(r.body.error.code, "RATE_LIMITED");
+    assert.equal(seen.a, "api:" + sub);
+    env.RL_API = { limit: async () => { throw new Error("binding down"); } };
+    assert.equal((await api(t, "cycles.list", {})).status, 200); // fell back to the local counter
+  } finally { delete env.RL_NONCE; delete env.RL_LOGIN; delete env.RL_API; }
+});
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)

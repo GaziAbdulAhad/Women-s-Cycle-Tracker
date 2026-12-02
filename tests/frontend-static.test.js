@@ -9,7 +9,11 @@ const htmls = [...fs.readdirSync(root).filter((f) => f.endsWith(".html")), ...fs
 const jsFiles = ["js", "js/pages", "js/admin"].flatMap((d) => fs.readdirSync(path.join(root, d)).filter((f) => f.endsWith(".js")).map((f) => path.join(d, f)));
 
 test("expected pages exist", () => {
+<<<<<<< HEAD
   for (const f of ["index", "features", "health-education", "privacy", "terms", "disclaimer", "login", "register", "dashboard", "calendar", "period-entry", "ovulation", "journal", "history", "settings", "account", "reminders", "reports", "learn", "admin/index", "admin/users", "admin/content", "admin/reports", "admin/audit-logs", "admin/settings"]) assert.ok(htmls.includes(f + ".html"), f);
+=======
+  for (const f of ["index", "features", "health-education", "privacy", "terms", "disclaimer", "login", "register", "dashboard", "calendar", "period-entry", "ovulation", "journal", "history", "settings", "account", "reminders", "reports", "learn", "consent", "admin/index", "admin/users", "admin/content", "admin/reports", "admin/audit-logs", "admin/settings"]) assert.ok(htmls.includes(f + ".html"), f);
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 });
 test("every page: CSP meta, no inline script/handlers/styles, no unsafe CSP", () => {
   for (const f of htmls) {

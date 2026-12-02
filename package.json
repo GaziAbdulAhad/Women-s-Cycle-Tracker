@@ -1,7 +1,11 @@
 {
   "type": "module",
   "scripts": {
+<<<<<<< HEAD
     "test": "node --test tests/cycle-engine.test.js tests/calendar-model.test.js tests/csv-report.test.js tests/errors-bn.test.js tests/apps-script.test.js tests/worker.test.js tests/frontend-static.test.js tests/frontend-smoke.test.js"
+=======
+    "test": "node --test tests/cycle-engine.test.js tests/calendar-model.test.js tests/csv-report.test.js tests/parity.test.js tests/errors-bn.test.js tests/apps-script.test.js tests/worker.test.js tests/frontend-static.test.js tests/frontend-smoke.test.js"
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
   },
   "devDependencies": { "jsdom": "^26.0.0" }
 }

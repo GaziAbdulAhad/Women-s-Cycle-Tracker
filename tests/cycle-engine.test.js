@@ -1,9 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+<<<<<<< HEAD
 import { predict, analyze, parseDate, addDays, cycleStats, validateStarts, isIrregular, uncertaintyMargin } from "../js/cycle-engine.js";
 
 test("28-day cycle", () => {
   assert.deepEqual(predict("2026-10-01", 28), { nextPeriod: "2026-10-29", ovulation: "2026-10-15", fertileStart: "2026-10-10", fertileEnd: "2026-10-15", isEstimate: true });
+=======
+import { predict, analyze, parseDate, addDays, cycleStats, validateStarts } from "../js/cycle-engine.js";
+
+test("28-day cycle", () => {
+  assert.deepEqual(predict("2026-10-01", 28), { nextPeriod: "2026-10-29", ovulation: "2026-10-15", fertileStart: "2026-10-10", fertileEnd: "2026-10-16", isEstimate: true });
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 });
 test("30-day cycle", () => {
   const p = predict("2026-10-01", 30);
@@ -57,6 +64,7 @@ test("bad actual data rejected", () => {
   assert.throws(() => validateStarts(["2026-10-01", "2026-10-05"]), /STARTS_TOO_CLOSE/);
   assert.throws(() => validateStarts(["2026-12-01"], "2026-10-27"), /FUTURE_DATE/);
 });
+<<<<<<< HEAD
 
 test("fertile window is the 6 days ending on the ovulation day (NEJM 1995), not 7", () => {
   const p = predict("2026-10-01", 28);
@@ -100,3 +108,5 @@ test("age band changes the irregular warning only when relevant", () => {
   assert.ok(analyze(starts, { today: "2026-08-10" }).warnings.includes("IRREGULAR_CYCLES"));
   assert.ok(!analyze(starts, { today: "2026-08-10", ageBand: "u18" }).warnings.includes("IRREGULAR_CYCLES"));
 });
+=======
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)

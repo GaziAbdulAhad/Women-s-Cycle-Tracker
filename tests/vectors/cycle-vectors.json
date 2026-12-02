@@ -1,0 +1,220 @@
+[
+ {
+  "name": "one start, nothing else",
+  "starts": [
+   "2026-01-01"
+  ],
+  "userDefault": null,
+  "expect": {
+   "length": 28,
+   "source": "default",
+   "next": "2026-01-29"
+  }
+ },
+ {
+  "name": "one start + own typical length 32",
+  "starts": [
+   "2026-01-01"
+  ],
+  "userDefault": 32,
+  "expect": {
+   "length": 32,
+   "source": "setting",
+   "next": "2026-02-02"
+  }
+ },
+ {
+  "name": "one measured gap of 33 (no setting)",
+  "starts": [
+   "2026-01-01",
+   "2026-02-03"
+  ],
+  "userDefault": null,
+  "expect": {
+   "length": 33,
+   "source": "one_cycle",
+   "next": "2026-03-08"
+  }
+ },
+ {
+  "name": "one measured gap, but own setting 30 wins",
+  "starts": [
+   "2026-01-01",
+   "2026-02-03"
+  ],
+  "userDefault": 30,
+  "expect": {
+   "length": 30,
+   "source": "setting",
+   "next": "2026-03-05"
+  }
+ },
+ {
+  "name": "two gaps 28 and 30 -> 29",
+  "starts": [
+   "2026-01-01",
+   "2026-01-29",
+   "2026-02-28"
+  ],
+  "userDefault": null,
+  "expect": {
+   "length": 29,
+   "source": "history",
+   "next": "2026-03-29"
+  }
+ },
+ {
+  "name": "average 28.5 rounds half up to 29",
+  "starts": [
+   "2026-01-01",
+   "2026-01-29",
+   "2026-02-27"
+  ],
+  "userDefault": null,
+  "expect": {
+   "length": 29,
+   "source": "history",
+   "next": "2026-03-28"
+  }
+ },
+ {
+  "name": "history beats a 40-day setting",
+  "starts": [
+   "2026-01-01",
+   "2026-01-29",
+   "2026-02-26"
+  ],
+  "userDefault": 40,
+  "expect": {
+   "length": 28,
+   "source": "history",
+   "next": "2026-03-26"
+  }
+ },
+ {
+  "name": "a 151-day gap is ignored -> default 28",
+  "starts": [
+   "2026-01-01",
+   "2026-06-01"
+  ],
+  "userDefault": null,
+  "expect": {
+   "length": 28,
+   "source": "default",
+   "next": "2026-06-29"
+  }
+ },
+ {
+  "name": "a 151-day gap is ignored -> setting 35",
+  "starts": [
+   "2026-01-01",
+   "2026-06-01"
+  ],
+  "userDefault": 35,
+  "expect": {
+   "length": 35,
+   "source": "setting",
+   "next": "2026-07-06"
+  }
+ },
+ {
+  "name": "gap of exactly 15 days is valid",
+  "starts": [
+   "2026-01-01",
+   "2026-01-16"
+  ],
+  "userDefault": null,
+  "expect": {
+   "length": 15,
+   "source": "one_cycle",
+   "next": "2026-01-31"
+  }
+ },
+ {
+  "name": "gap of exactly 90 days is valid",
+  "starts": [
+   "2026-01-01",
+   "2026-04-01"
+  ],
+  "userDefault": null,
+  "expect": {
+   "length": 90,
+   "source": "one_cycle",
+   "next": "2026-06-30"
+  }
+ },
+ {
+  "name": "gap of 91 days is ignored",
+  "starts": [
+   "2026-01-01",
+   "2026-04-02"
+  ],
+  "userDefault": null,
+  "expect": {
+   "length": 28,
+   "source": "default",
+   "next": "2026-04-30"
+  }
+ },
+ {
+  "name": "seven gaps: only the last six count",
+  "starts": [
+   "2025-01-01",
+   "2025-02-10",
+   "2025-03-22",
+   "2025-04-19",
+   "2025-05-17",
+   "2025-06-14",
+   "2025-07-12",
+   "2025-08-09"
+  ],
+  "userDefault": null,
+  "expect": {
+   "length": 30,
+   "source": "history",
+   "next": "2025-09-08"
+  }
+ },
+ {
+  "name": "unsorted input",
+  "starts": [
+   "2026-02-28",
+   "2026-01-01",
+   "2026-01-29"
+  ],
+  "userDefault": null,
+  "expect": {
+   "length": 29,
+   "source": "history",
+   "next": "2026-03-29"
+  }
+ },
+ {
+  "name": "leap year (Feb 29)",
+  "starts": [
+   "2028-02-01",
+   "2028-03-01",
+   "2028-03-30"
+  ],
+  "userDefault": null,
+  "expect": {
+   "length": 29,
+   "source": "history",
+   "next": "2028-04-28"
+  }
+ },
+ {
+  "name": "year boundary",
+  "starts": [
+   "2026-11-05",
+   "2026-12-03",
+   "2027-01-01"
+  ],
+  "userDefault": null,
+  "expect": {
+   "length": 29,
+   "source": "history",
+   "next": "2027-01-30"
+  }
+ }
+]

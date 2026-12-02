@@ -25,6 +25,12 @@ Identity comes only from a Google ID token verified by the Worker (signature, is
 ## Design notes
 Self-hosted Hind Siliguri font (`fonts/`, SIL OFL) so no visitor data goes to Google Fonts. Mobile uses a bottom tab bar; desktop a top bar with an "আরও" menu. Light/dark follows the device. `login.html`/`register.html` allow inline *styles* (not scripts) because Google's sign-in button injects them.
 
+<<<<<<< HEAD
+=======
+## Legal / consent (draft: needs a lawyer)
+Sign-in creates an account; **no health data is taken before** the user declares their age (18+) and ticks a SEPARATE explicit health-data consent. The server enforces it on every data request (`CONSENT_REQUIRED`), keeps an evidence log in the `Consents` sheet, lets users withdraw, export and delete, and refuses under-18 users by default (`MINORS_POLICY: 'block'`). Every legal choice that belongs to the owner or a lawyer is listed in `docs/legal-decisions.md`.
+
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
 ## Limits you must understand
 - **The spreadsheet owner can read all data** (it is not end-to-end encrypted). This is disclosed on the privacy page.
 - Google Sheets/Apps Script are not designed for regulated health-data workloads, have quotas, and are slow for large data (plan a real database beyond tens of thousands of rows).
@@ -36,4 +42,8 @@ Self-hosted Hind Siliguri font (`fonts/`, SIL OFL) so no visitor data goes to Go
 `npm i && npm test` (Node 20+). Covers the cycle engine, calendar/report models, the real Apps Script code (in a vm with mocks), the real Worker + Apps Script together (mock Google keys/network), static CSP/XSS rules, and page smoke tests in jsdom. **Not covered:** real Google Sign-In, a real Sheet/Apps Script deployment, real cross-origin browsers, layout. See `docs/security-test-plan.md`.
 
 ## Docs
+<<<<<<< HEAD
 `docs/quotas-and-limits.md` · `docs/deploy-guide.md` · `docs/launch-checklist.md` · `docs/security-test-plan.md` · `docs/troubleshooting.md` · `docs/apps-script-setup.md` · `docs/gateway-deploy.md` · `docs/frontend-setup.md`
+=======
+`docs/legal-decisions.md` · `docs/quotas-and-limits.md` · `docs/deploy-guide.md` · `docs/launch-checklist.md` · `docs/security-test-plan.md` · `docs/troubleshooting.md` · `docs/apps-script-setup.md` · `docs/gateway-deploy.md` · `docs/frontend-setup.md`
+>>>>>>> cab7e92 (Initialize project with Step 3 compliance and UI improvements)
